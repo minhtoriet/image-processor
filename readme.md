@@ -7,7 +7,7 @@ Under the hood it is an asynchronous, queue-based backend: the API never does th
 > **Status: Mostly done.** Auth, upload, queue, worker, storage and a small React UI are in place. The frontend is as barebone as it can get, and you can do me a favor by pulling a request to complete it (please no vibing bullshit, I could just do it myself). See [Current status](#current-status) and [Known gaps](#known-gaps).
 
 ## Showcase
-![Upload View](assets/upload.png)
+![Upload View](assets/upload.jpeg)
 ![Result View](assets/result.jpeg)
 
 ## How it works

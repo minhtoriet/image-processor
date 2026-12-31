@@ -1,9 +1,15 @@
 import fp from 'fastify-plugin';
-import { prisma } from '../lib/prisma.ts';
+import { db } from '../lib/prisma.ts';
 
-export const prismaPlugin = fp(async (fastify, options) => {
-  fastify.decorate('prisma', prisma);
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    db: typeof db;
+  }
+}
+export const prismaPlugin = fp(async (fastify) => {
+  fastify.decorate('db', db);
   fastify.addHook('onClose', async (server) => {
-    await server.prisma.$disconnect();
+    await server.db.close();
   });
 });

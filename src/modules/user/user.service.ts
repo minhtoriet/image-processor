@@ -1,4 +1,4 @@
-import { prisma } from "../../lib/prisma.ts";
+import { db } from "../../lib/prisma.ts";
 import { hashPassword } from "../hash.ts";
 import type { RegisterUserDto } from "./user.schema.ts";
 
@@ -12,27 +12,14 @@ export async function createUser(input: RegisterUserDto) {
     const { password, ...rest } = input;
     const hash = await hashPassword(password);
 
-    const user = await prisma.user.create({
-        data: { ...rest, password: hash }
-    });
+    const user = await db.orm.public.User.create({ ...rest, password: hash });
     return user;
 }
 
 export async function findUserByEmail(email: string) {
-    return prisma.user.findUnique({
-        where: {
-            email: email,
-        }
-    });
+    return db.orm.public.User.where({email}).first();
 }
 
 export async function findUserById(id: string) {
-    return prisma.user.findUnique({
-        where: {
-            id: id,
-        },
-        omit: {
-            password: true
-        },
-    });
+    return db.orm.public.User.where({id}).select('id','email','createdAt').first();
 }

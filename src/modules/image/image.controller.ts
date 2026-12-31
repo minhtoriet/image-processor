@@ -19,10 +19,10 @@ export async function imageUploadHandler(
 
     const data = await request.file({ limits: { fileSize: MAX_FILE_SIZE } });
     if (!data) {
-        return reply.code(400).send({ error: 'No file uploaded' });
+        return reply.code(400).send({ statusCode: 400, error: 'Bad Request', message: 'No file uploaded' });
     }
     if (!ALLOWED_MIME_TYPES.has(data.mimetype)) {
-        return reply.code(400).send({ error: `File extension: ${data.mimetype} not supported` });
+        return reply.code(400).send({ statusCode: 400, error: 'Bad Request', message: `File type ${data.mimetype} not supported` });
     }
     try {
         const { storedFileName, destPath } = await saveFileToStorage(data);
@@ -42,10 +42,10 @@ export async function imageUploadHandler(
         return reply.code(201).send(responseBody);
     } catch (err) {
         if (err instanceof ImageServiceError) {
-            return reply.code(err.statusCode).send({ error: err.message });
+            return reply.code(err.statusCode).send({ statusCode: err.statusCode, error: 'Upload failed', message: err.message });
         }
         request.log.error(err);
-        return reply.code(500).send({ error: 'Internal server error' });
+        return reply.code(500).send({ statusCode: 500, error: 'Internal Server Error', message: 'Could not upload image' });
     }
 };
 

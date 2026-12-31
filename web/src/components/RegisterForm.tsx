@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useAuth } from "../auth/AuthContext";
-import { api, ApiError } from "../api";
+import { useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import { api, ApiError } from '../api';
 
 export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
     const { login } = useAuth();
@@ -14,7 +14,7 @@ export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
         e.preventDefault();
         setError('');
         if (password !== confirm) {
-            setError('passwords do not match');
+            setError('Passwords do not match.');
             return;
         }
         setLoading(true);
@@ -24,31 +24,44 @@ export default function RegisterForm({ onSwitch }: { onSwitch: () => void }) {
                 body: JSON.stringify({ email, password }),
             });
             await login(email, password);
-        }
-        catch (err) {
-            if (err instanceof ApiError && err.status === 409) {
-                setError('email already exists')
-            } else {
-                setError('could not create account');
-            }
+        } catch (err) {
+            setError(err instanceof ApiError && err.status === 409
+                ? 'Email already exists.'
+                : 'Could not create account.');
         } finally {
             setLoading(false);
         }
     }
+
     return (
-        <form onSubmit={handleSubmit}>
-            <label>--- Register ---</label>
-            <input type='email' value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <input type='password' value={password} onChange={(e) => setPassword(e.target.value)}
-                minLength={8} required />
-            <input type='password' value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                placeholder='Confirm password' required />
-            <button type='submit' disabled={loading}>{loading ? 'Creating...' : 'Create account'}</button>
-            {error && <p>{error}</p>}
-            <p>
-                Already have an account?{' '}
-                <button type='button' onClick={onSwitch}>Log in</button>
-            </p>
-        </form>
+        <div className="container auth">
+            <form className="panel" onSubmit={handleSubmit}>
+                <div className="panel-heading">Register</div>
+                <div className="panel-body">
+                    {error && <p className="alert alert-danger" role="alert">{error}</p>}
+                    <div className="form-group">
+                        <label htmlFor="email">Email</label>
+                        <input id="email" className="form-control" type="email" autoComplete="email"
+                            value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="password">Password (8+ characters)</label>
+                        <input id="password" className="form-control" type="password" autoComplete="new-password"
+                            value={password} onChange={(e) => setPassword(e.target.value)} minLength={8} required />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="confirm">Confirm password</label>
+                        <input id="confirm" className="form-control" type="password" autoComplete="new-password"
+                            value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+                    </div>
+                    <div className="form-group">
+                        <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+                            {loading ? 'Creating...' : 'Create account'}
+                        </button>
+                    </div>
+                    <p>Already have an account? <button type="button" className="btn btn-link" onClick={onSwitch}>Log in</button></p>
+                </div>
+            </form>
+        </div>
     );
 }

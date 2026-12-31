@@ -1,24 +1,34 @@
 // Equivalent to Entity Framework DbContext setup
 import 'dotenv/config'
-import { PrismaClient } from "../generated/prisma/client.js";
-import { PrismaNeon } from '@prisma/adapter-neon'
+import postgres from '@prisma/orm-postgres/runtime'
+import { contractFromJson } from '@prisma/orm-postgres/static'
+import type { SqlMiddleware } from '@prisma/orm-postgres/family-runtime'
+import type { Contract } from '../prisma/contract.d.js'
+import contractJson from '../prisma/contract.json' with { type: 'json' }
 
-const prismaClientSingleton = () => {
-  const connectionString =  process.env.DATABASE_URL
-  const adapter = new PrismaNeon({connectionString});
-
-  return new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
-    adapter,
-  })
+// Replaces log: ['query']
+const queryLogger: SqlMiddleware = {
+  name: 'query-logger',
+  familyId: 'sql',
+  async beforeEncode(plan) {
+    console.log(plan.sql)
+  },
 }
+
+const dbSingleton = () =>
+  postgres({
+    contract: contractFromJson<Contract>(contractJson),
+    url: process.env.DATABASE_URL!,
+    middleware: process.env.NODE_ENV === 'development' ? [queryLogger] : [],
+    log: console, // runtime warnings
+  })
 
 declare global {
-  var prismaGlobal: undefined | ReturnType<typeof prismaClientSingleton>
+  var dbGlobal: undefined | ReturnType<typeof dbSingleton>
 }
 
-export const prisma = globalThis.prismaGlobal ?? prismaClientSingleton()
+export const db = globalThis.dbGlobal ?? dbSingleton()
 
 if (process.env.NODE_ENV !== 'production') {
-  globalThis.prismaGlobal = prisma
+  globalThis.dbGlobal = db
 }

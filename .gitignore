@@ -3,4 +3,5 @@ node_modules
 .DS_Store
 /src/generated/
 .neon
-prisma/migrations/
+migrations/
+src/prisma/

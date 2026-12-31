@@ -2,7 +2,7 @@
 import 'dotenv/config';
 import { Worker, Job } from 'bullmq';
 import { connection } from './lib/redis.ts';
-import { prisma } from './lib/prisma.ts';
+import { db } from './lib/prisma.ts';
 import { processImageToAscii } from './services/ascii.service.ts';
 import { getFile, uploadFile } from './services/storage.service.ts';
 import { randomUUID } from 'node:crypto';
@@ -13,10 +13,7 @@ const worker = new Worker(
 
     const { jobId, originalImageDir } = job.data;
     // 1. Update DB status to PROCESSING
-    await prisma.imageJob.update({
-      where: { id: jobId },
-      data: { status: 'PROCESSING' }
-    });
+    await db.orm.public.ImageJob.where({ id: jobId }).updateFirst({ status: 'PROCESSING' });
 
     const original = await getFile(originalImageDir);
     const uuidKey = randomUUID();
@@ -30,18 +27,15 @@ const worker = new Worker(
     }
     catch (err) {
       console.log(err);
-      await prisma.imageJob.update({ where: { id: jobId }, data: { status: 'FAILED' } });
+      await db.orm.public.ImageJob.where({ id: jobId }).updateFirst({ status: 'FAILED' });
       throw err;
     }
 
     // 3. Update DB status to COMPLETED & save output keys
-    await prisma.imageJob.update({
-      where: { id: job.data.jobId },
-      data: {
+    await db.orm.public.ImageJob.where({ id: job.data.jobId }).updateFirst({
         status: 'COMPLETED',
         resultTextUrl: outputAsciiKey,
         resultImageUrl: outputImageKey,
-      }
     });
   },
   { connection: connection,

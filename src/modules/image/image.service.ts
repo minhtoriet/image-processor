@@ -1,4 +1,4 @@
-import { prisma } from '../../lib/prisma.ts';
+import { db } from '../../lib/prisma.ts';
 import type { Queue } from 'bullmq';
 import type { MultipartFile } from '@fastify/multipart';
 import path from 'node:path';
@@ -15,15 +15,15 @@ export async function saveFileToStorage(file: MultipartFile) {
     const ext = path.extname(file.filename) || '';
     const storedKey = `uploads/${randomUUID()}${ext}`;
 
-    try{
+    try {
         const buffer = await file.toBuffer();
         await uploadFile(storedKey, buffer, file.mimetype);
     }
-    catch (err: any){        
+    catch (err: any) {
         if (err.code === 'FST_REQ_FILE_TOO_LARGE') {
             throw new ImageServiceError('File exceeds max allowed size', 413);
         }
-        throw err; 
+        throw err;
     }
 
     //const { size } = await stat(destPath);
@@ -37,12 +37,10 @@ export async function createImageJob(
         originalImageDir: string
     },
 ) {
-    return prisma.imageJob.create({
-        data: {
-            originalImageDir: params.originalImageDir,
-            userId: params.userId,
-            presetId: params.presetId,
-        },
+    return db.orm.public.ImageJob.create({
+        originalImageDir: params.originalImageDir,
+        userId: params.userId,
+        presetId: params.presetId,
     });
 }
 
@@ -54,10 +52,6 @@ export async function enqueueImageProcessing(
     await queue.add('process-image', { jobId: jobId, originalImageDir: filePath });
 }
 
-export async function findJobForUser(id : number) {
-    return await prisma.imageJob.findFirst({
-        where:{
-            id: id,
-        }
-    });
+export async function findJobForUser(id: number) {
+    return await db.orm.public.ImageJob.first({ id: id });
 }

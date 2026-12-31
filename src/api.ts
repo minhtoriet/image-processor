@@ -12,6 +12,7 @@ import multipart from '@fastify/multipart';
 import { imageRoutes } from './modules/image/image.route.ts';
 import { fastifyJwt } from '@fastify/jwt';
 import cookie from '@fastify/cookie';
+import { db } from './lib/prisma.ts';
 
 SetErrorFunction((param) => {
   return param.schema.errorMessage ?? DefaultErrorFunction(param)
@@ -42,7 +43,7 @@ app.get("/healthcheck", async function (request, reply) {
 app.post('/api/image-jobs/count',
   { schema: { security: [{ bearerAuth: [] }] }, preHandler: [app.auth] },
   async (request, reply) => {
-    const count = await app.prisma.imageJob.count();
+    const count = await db.orm.public.ImageJob.count();
     return reply.code(202).send({
       success: true,
       count
